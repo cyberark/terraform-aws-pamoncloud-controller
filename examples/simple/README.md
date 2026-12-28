@@ -35,13 +35,13 @@ Note that this example creates resources which can cost money (AWS EC2 Instance,
 
 ## Inputs
 
-No inputs.
 | Name | Description | Type | Default |
 |------|-------------|------|---------|
-| <a name="input_allowed_ssh_cidr"></a> [allowed\_ssh\_cidr](#input\_allowed\_ssh\_cidr) | CIDR blocks allowed for SSH inbound access | `list` | `["0.0.0.0/0"]` |
+| <a name="input_allowed_ssh_cidr"></a> [allowed\_ssh\_cidr](#input\_allowed\_ssh\_cidr) | CIDR blocks allowed for SSH inbound access. Must not be 0.0.0.0/0. | `list(string)` | `["10.0.0.0/8"]` |
 | <a name="input_key_name"></a> [key\_name](#input\_key\_name) | EC2 key pair name | `string` | `"PAMonCloud-KP"` |
 | <a name="input_s3_bucket_name"></a> [s3\_bucket\_name](#input\_s3\_bucket\_name) | Name for the S3 bucket containing the BYOI zip | `string` | n/a |
 | <a name="input_s3_file_name"></a> [s3\_file\_name](#input\_s3\_file\_name) | BYOI zip file name to be downloaded from S3 | `string` | `"PAM_Self-Hosted_on_AWS.zip"` |
+| <a name="input_packer_sha256"></a> [packer\_sha256](#input\_packer\_sha256) | SHA-256 hex digest of the Packer zip | `string` | `"c3401da41a47d51e2ef3e78a76f625c753b6f19e81681e4cdc3bc6e6f8c699c0"` |
 
 ## Outputs
 
@@ -85,6 +85,7 @@ For list objects, you can use `terraform state list` to get all objects within t
 | Resource                                          | Description                                                 |
 |---------------------------------------------------|-------------------------------------------------------------|
 | `data.aws_ami.latest_amazon_linux`                | Base Amazon Linux AMI used for controller creation.         |
+| `data.aws_ec2_instance_type_offerings.supported_azs` | Availability zones offering the requested instance type.    |
 | `data.aws_partition.current`                      | AWS partition data source.                                  |
 
 <!-- END_TF_DOCS -->

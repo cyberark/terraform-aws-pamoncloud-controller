@@ -17,6 +17,7 @@ module "pamoncloud_controller" {
 
   s3_bucket_name   = var.s3_bucket_name
   s3_file_name     = var.s3_file_name
+  packer_sha256    = var.packer_sha256
   key_name         = var.key_name
   allowed_ssh_cidr = var.allowed_ssh_cidr
   instance_type    = local.instance_type

@@ -41,8 +41,34 @@ variable "s3_file_name" {
   type        = string
 }
 
+# Tag-based scoping for the controller's EC2 / KMS policy.
+variable "ownership_tag_key" {
+  description = "Tag key used to scope the controller's EC2 / KMS actions to resources it owns."
+  type        = string
+  default     = "PAMonCloud-Controller"
+}
+
+variable "ownership_tag_value" {
+  description = "Tag value paired with ownership_tag_key. Leave null to derive a value unique to this deployment from the controller's VPC ID."
+  type        = string
+  default     = null
+}
+
 variable "ebs_kms_key_id" {
   description = "KMS key ID or ARN for root EBS encryption. Leave empty to use the default aws/ebs key."
   type        = string
   default     = ""
+}
+
+# The default is the digest of packer_1.13.1_linux_amd64.zip, matching PACKER_VERSION
+# in files/userdata.sh.tpl. Change both together, taking the new digest from
+# https://releases.hashicorp.com/packer/<version>/packer_<version>_SHA256SUMS
+variable "packer_sha256" {
+  description = "SHA-256 hex digest of the Packer zip to be downloaded in userdata. See https://releases.hashicorp.com/packer/1.13.1/packer_1.13.1_SHA256SUMS for the expected value."
+  type        = string
+  default     = "c3401da41a47d51e2ef3e78a76f625c753b6f19e81681e4cdc3bc6e6f8c699c0"
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.packer_sha256))
+    error_message = "packer_sha256 must be a lowercase 64-character hex SHA-256 digest."
+  }
 }

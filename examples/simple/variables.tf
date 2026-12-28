@@ -20,3 +20,12 @@ variable "s3_file_name" {
   type        = string
   default     = "PAM_Self-Hosted_on_AWS.zip"
 }
+
+# The default is the digest of packer_1.13.1_linux_amd64.zip, matching PACKER_VERSION
+# in files/userdata.sh.tpl. Change both together, taking the new digest from
+# https://releases.hashicorp.com/packer/<version>/packer_<version>_SHA256SUMS
+variable "packer_sha256" {
+  description = "SHA-256 hex digest of the Packer zip (see https://releases.hashicorp.com/packer/1.13.1/packer_1.13.1_SHA256SUMS)"
+  type        = string
+  default     = "c3401da41a47d51e2ef3e78a76f625c753b6f19e81681e4cdc3bc6e6f8c699c0"
+}

@@ -1,5 +1,10 @@
 data "aws_partition" "current" {}
 
+locals {
+  # Defaults to the VPC ID so each controller deployment owns a distinct tag value
+  ownership_tag_value = coalesce(var.ownership_tag_value, aws_vpc.main.id)
+}
+
 #### Create VPC and related objects
 
 resource "aws_vpc" "main" {
@@ -29,10 +34,22 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
+# Not every availability zone offers every instance type, so the subnet is placed
+# in one that does instead of letting AWS choose.
+data "aws_ec2_instance_type_offerings" "supported_azs" {
+  filter {
+    name   = "instance-type"
+    values = [var.instance_type]
+  }
+
+  location_type = "availability-zone"
+}
+
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.subnet_cidr
-  map_public_ip_on_launch = false
+  availability_zone       = sort(data.aws_ec2_instance_type_offerings.supported_azs.locations)[0]
+  map_public_ip_on_launch = true
 }
 
 resource "aws_security_group" "instance_sg" {
@@ -76,10 +93,14 @@ resource "aws_iam_policy" "instance_policy" {
   name        = "EC2RequiredPermissions"
   description = "Permissions for EC2 instance to perform required actions"
 
+  # ec2 / kms actions are scoped to resources carrying the ownership tag. 
+  # Packer applies the tag at creation time from PKR_VAR_aws_tags, which userdata exports
   policy = templatefile("${path.module}/files/policy.json.tpl", {
-    s3_bucket_name = var.s3_bucket_name
-    s3_file_name   = var.s3_file_name
-    partition      = data.aws_partition.current.partition
+    s3_bucket_name      = var.s3_bucket_name
+    s3_file_name        = var.s3_file_name
+    partition           = data.aws_partition.current.partition
+    ownership_tag_key   = var.ownership_tag_key
+    ownership_tag_value = local.ownership_tag_value
   })
 }
 
@@ -120,8 +141,11 @@ resource "aws_instance" "ec2_instance" {
   }
 
   user_data = templatefile("${path.module}/files/userdata.sh.tpl", {
-    s3_bucket_name = var.s3_bucket_name
-    s3_file_name   = var.s3_file_name
+    s3_bucket_name      = var.s3_bucket_name
+    s3_file_name        = var.s3_file_name
+    packer_sha256       = var.packer_sha256
+    ownership_tag_key   = var.ownership_tag_key
+    ownership_tag_value = local.ownership_tag_value
   })
 
   root_block_device {
